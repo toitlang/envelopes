@@ -1,0 +1,35 @@
+/* Copyright (C) 2026 Toit contributors.
+ * Use of this source code is governed by a BSD0-style license in LICENSE_BSD0.
+ */
+
+/* Internal application flash for standalone Toit boards. */
+&flash0 {
+	/delete-node/ partitions;
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		toit_firmware_partition: partition@0 {
+			label = "toit-firmware";
+			reg = <0x00000 0xdc000>;
+		};
+
+		toit_settings_partition: partition@dc000 {
+			label = "zephyr-settings";
+			reg = <0xdc000 0x4000>;
+		};
+
+		toit_storage_partition: partition@e0000 {
+			label = "toit-storage";
+			reg = <0xe0000 0x20000>;
+		};
+	};
+};
+
+/ {
+	chosen {
+		zephyr,code-partition = &toit_firmware_partition;
+		zephyr,settings-partition = &toit_settings_partition;
+	};
+};

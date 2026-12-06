@@ -1,0 +1,101 @@
+/* Copyright (C) 2026 Toit contributors.
+ * Use of this source code is governed by a BSD0-style license in LICENSE_BSD0.
+ */
+
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
+#include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
+#include "../direct-flash.dtsi"
+
+/ {
+	chosen {
+		zephyr,entropy = &toit_cc312_rng;
+	};
+
+	toit_cc312_rng: toit-cc312-rng {
+		compatible = "nordic,nrf-cc312-rng";
+	};
+
+	toit_platform: toit-platform {
+		compatible = "toit,platform";
+		gpio-ports = <&gpio0 &gpio1>;
+		uart-ports = <&uart1>;
+		i2c-ports = <&i2c2>;
+		spi-ports = <&spi4>;
+		adc-port = <&adc>;
+		pwm-ports = <&pwm0 &pwm1 &pwm2 &pwm3>;
+		watchdog-port = <&wdt0>;
+		storage-partition = <&toit_storage_partition>;
+		adc-pins = <4 5 6 7 25 26 27 28>;
+		adc-inputs = <NRF_SAADC_AIN0 NRF_SAADC_AIN1 NRF_SAADC_AIN2 NRF_SAADC_AIN3
+		              NRF_SAADC_AIN4 NRF_SAADC_AIN5 NRF_SAADC_AIN6 NRF_SAADC_AIN7>;
+		/* Crystal, NFC, on-board QSPI flash and VCOM0. */
+		reserved-pins = <0 1 2 3 13 14 15 16 17 18 19 20 21 22>;
+	};
+};
+
+&gpio_fwd {
+	status = "disabled";
+};
+
+&rng_hci {
+	status = "disabled";
+};
+
+&uart0 {
+	timer = <&timer1>;
+};
+
+&uart1 {
+	status = "okay";
+	zephyr,deferred-init;
+	timer = <&timer0>;
+};
+
+&i2c1 {
+	/* This instance shares registers and an IRQ with UARTE1. */
+	status = "disabled";
+};
+
+&i2c2 {
+	compatible = "nordic,nrf-twim";
+	status = "okay";
+	zephyr,deferred-init;
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-1 = <&i2c1_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&spi4 {
+	/delete-property/ cs-gpios;
+	zephyr,deferred-init;
+};
+
+&wdt0 {
+	status = "okay";
+};
+
+&pinctrl {
+	toit_pwm_disconnected: toit-pwm-disconnected {
+		pins {
+			psels = <NRF_PSEL_DISCONNECTED(PWM_OUT0)>,
+				<NRF_PSEL_DISCONNECTED(PWM_OUT1)>,
+				<NRF_PSEL_DISCONNECTED(PWM_OUT2)>,
+				<NRF_PSEL_DISCONNECTED(PWM_OUT3)>;
+		};
+	};
+};
+
+/* Each controller starts with all channels detached. Toit assigns pins at runtime. */
+#define TOIT_PWM(name) \
+	&name { \
+		status = "okay"; \
+		zephyr,deferred-init; \
+		pinctrl-0 = <&toit_pwm_disconnected>; \
+		pinctrl-1 = <&toit_pwm_disconnected>; \
+		pinctrl-names = "default", "sleep"; \
+	};
+
+TOIT_PWM(pwm0)
+TOIT_PWM(pwm1)
+TOIT_PWM(pwm2)
+TOIT_PWM(pwm3)
