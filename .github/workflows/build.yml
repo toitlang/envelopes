@@ -18,6 +18,15 @@ on:
         required: false
         type: boolean
         default: true
+      build-nrf5340:
+        description: Build nRF5340 variants when supported by the SDK
+        required: false
+        type: boolean
+        default: true
+      nrf5340-variants:
+        description: Space-separated nRF5340 variants (empty builds all)
+        required: false
+        type: string
       build-host:
         description: Build for host
         required: false
@@ -321,6 +330,95 @@ jobs:
           allowUpdates: true
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ github.event.inputs.toit-version }}
+          commit: main
+
+  build-nrf5340:
+    name: "Build nRF5340 - ${{ inputs.toit-version }}"
+    if: ${{ inputs.build-nrf5340 }}
+    runs-on: ubuntu-24.04
+    env:
+      TOIT_GIT_VERSION: ${{ inputs.toit-version }}
+      NRF5340_VARIANTS: ${{ inputs.nrf5340-variants }}
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch the Toit repository
+        id: sdk
+        env:
+          TOIT_REF: ${{ inputs.branch || inputs.toit-version }}
+        run: |
+          if [[ ! "$TOIT_REF" =~ ^[[:alnum:]_][[:alnum:]_./-]*$ || ! "$NRF5340_VARIANTS" =~ ^[a-z0-9\ -]*$ ]]; then
+            echo "Invalid Toit revision or nRF5340 variant list" >&2
+            exit 1
+          fi
+          git init toit
+          git -C toit remote add origin https://github.com/toitlang/toit.git
+          git -C toit fetch --depth 1 origin "$TOIT_REF"
+          git -C toit checkout --detach FETCH_HEAD
+          if [[ -f toit/tools/zephyr/setup.sh && -f toit/tools/firmware/nrf-cli.toit ]]; then
+            echo "supported=true" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$NRF5340_VARIANTS" ]]; then
+            echo "The requested SDK does not support nRF5340 envelopes" >&2
+            exit 1
+          else
+            echo "Skipping nRF5340 for an SDK without Zephyr envelope support"
+          fi
+
+      - name: Setup build dependencies
+        if: steps.sdk.outputs.supported == 'true'
+        uses: ./toit/actions/setup-build
+        with:
+          toit-dir: toit
+          cache-key-prefix: cache-nrf5340
+
+      - uses: actions/setup-python@v7
+        if: steps.sdk.outputs.supported == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Install Zephyr build dependencies
+        if: steps.sdk.outputs.supported == 'true'
+        run: |
+          sudo apt-get install -y device-tree-compiler gperf libyaml-dev xz-utils
+
+      - name: Build and verify nRF5340 envelopes
+        if: steps.sdk.outputs.supported == 'true'
+        run: make build-nrf5340
+
+      - name: Prepare envelopes for upload
+        if: steps.sdk.outputs.supported == 'true'
+        run: |
+          mkdir envelopes
+          if [[ -n "$NRF5340_VARIANTS" ]]; then
+            read -r -a variants <<< "$NRF5340_VARIANTS"
+          else
+            mapfile -t variants < <(make -s list-nrf5340)
+          fi
+          for variant in "${variants[@]}"; do
+            gzip -9nc "build/$variant/firmware.envelope" > "envelopes/firmware-$variant.envelope.gz"
+          done
+
+      - name: Upload artifacts
+        if: steps.sdk.outputs.supported == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifacts-nrf5340
+          path: envelopes
+          if-no-files-found: error
+
+      - name: Release
+        if: steps.sdk.outputs.supported == 'true' && inputs.upload-release
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: envelopes/*
+          body: |
+            Envelopes and partition tables for Toit SDK ${{ inputs.toit-version }}
+          allowUpdates: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ inputs.toit-version }}
           commit: main
 
   build-host:

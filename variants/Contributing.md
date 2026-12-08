@@ -7,6 +7,8 @@ they are generally useful, we will add them to the repository.
 Variants in this repository are automatically built whenever a new Toit
 version is released.
 
+For nRF5340, see [adding a Zephyr variant](nrf5340/README.md#configure-a-variant).
+
 ## Creating a variant
 
 Variants are created by copying an existing variant and making the

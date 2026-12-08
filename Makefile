@@ -15,6 +15,9 @@ endif
 # Override the recorded Toit revision when migrating patches from another base.
 PATCH_BASE :=
 
+NRF5340_VARIANTS ?=
+export NRF5340_VARIANTS
+
 TOIT_EXEC := toit$(EXE_SUFFIX)
 
 TOIT_DIRECTORY := toit
@@ -102,3 +105,11 @@ build-ec618:
 	"$(TOIT_SDK_DIRECTORY)/bin/toit$(EXE_SUFFIX)" pkg install --project-root="$(TOIT_DIRECTORY)/tools"; \
 	$(MAKE) -C "$(TOIT_DIRECTORY)" BUILD=$(abspath $(BUILD_DIRECTORY)) \
 			EC618_BASE_DIR="$$base_dir" ec618
+
+.PHONY: list-nrf5340
+list-nrf5340:
+	@bash tools/build-nrf5340.sh --list "$(VARIANTS_DIRECTORY)/nrf5340"
+
+.PHONY: build-nrf5340
+build-nrf5340:
+	bash tools/build-nrf5340.sh "$(TOIT_DIRECTORY)" "$(BUILD_DIRECTORY)" "$(VARIANTS_DIRECTORY)/nrf5340"

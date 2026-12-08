@@ -4,6 +4,7 @@ Some commonly used variants are featured here. You can also browse this
 directory for more variants.
 
 See the [Contributing](Contributing.md) guide for how to create a new variant.
+For Zephyr board targets and configuration, see [nRF5340](nrf5340/README.md).
 
 
 ## esp32

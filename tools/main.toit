@@ -147,7 +147,8 @@ variant-list --root/string --ui/cli.Ui -> List:
 
   variant-stream := directory.DirectoryStream root
   while variant := variant-stream.next:
-    // First level of directory entries are the chips.
+    // The Zephyr variants have their own builder.
+    if variant == "nrf5340": continue
     if not file.is-directory "$root/$variant":
       // Skip over files like "README.md".
       continue

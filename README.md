@@ -60,3 +60,12 @@ The Build workflow's `build-ec618` input enables EC618 builds and produces
 The chosen SDK revision must reference a published base release; a newer base
 cannot replace the required version. To test a newer SDK before its next release,
 set the workflow's branch override to `master` and disable release uploads.
+
+## nRF5340
+
+The Build workflow produces a separate `firmware-<variant>.envelope.gz` for
+each nRF5340 configuration when the selected Toit SDK supports Zephyr
+envelopes. Use the `nrf5340-variants` input to select specific builds.
+
+See the [nRF5340 variants](variants/nrf5340/README.md) for the available
+envelopes, local builds, and firmware configuration.
