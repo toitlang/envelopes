@@ -31,6 +31,11 @@ patches and `variants/sdkconfig.base` target the Toit checkout you will use.
 Commit any resulting patch updates and the baseline file together. See the
 [updating instructions](../tools/README.md#updating-the-sdkconfig-patches).
 
+Variants for the ESP32 (not S2, S3, ...) that enable PSRAM (`CONFIG_SPIRAM`) must
+also enable the interrupt watchdog, by removing `CONFIG_ESP_INT_WDT=n`. On chips
+of revision v3.0 and newer, ESP-IDF uses it to resolve a livelock of the two CPUs
+(`CONFIG_ESP32_ECO3_CACHE_LOCK_FIX`). The build doesn't complain if it is missing.
+
 For example, to create a variant `esp32s3-foo`.
 * Create the following environment variables: `BASE=esp32s3` and
   `VARIANT=esp32s3-foo`. (Adjust for your base and variant).
