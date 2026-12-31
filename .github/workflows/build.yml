@@ -250,7 +250,6 @@ jobs:
           commit: main
 
       - name: Report failed builds
-        if: ${{ github.event.inputs.upload-release == 'true' }}
         run: |
           build_failed=false
           for variant in $VARIANTS; do
