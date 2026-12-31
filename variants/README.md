@@ -45,6 +45,9 @@ A variant for ESP32 boards with Ethernet and a clock output on pin 0/17.
 Olimex boards with Ethernet should use this variant. The WROOM versions need
 `esp32-eth-clk-out17` and the WROVER versions need `esp32-eth-clk-out0`.
 
+These variants only change the default. With any other ESP32 variant, programs can
+select the pin themselves by passing `--mac-clock-out` to the Ethernet provider.
+
 ## esp32c3
 
 A generic [ESP32-C3 variant](esp32c3). This is the default variant
